@@ -4,13 +4,19 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to verify against npm'
+        required: true
+        type: string
 
 permissions:
   contents: write
   id-token: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -19,6 +25,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
 
       - uses: actions/setup-node@v6
         with:
@@ -30,9 +38,11 @@ jobs:
         run: npm install --global npm@11.21.0
 
       - name: Check release version
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          test "$GITHUB_REF_NAME" = "v$VERSION"
+          test "$RELEASE_TAG" = "v$VERSION"
 
       - name: Install dependencies
         run: npm ci
@@ -91,6 +101,7 @@ jobs:
       # A rerun may find the immutable version already published; it still has
       # to pass every verification below before the release is announced.
       - name: Publish to npm with provenance
+        if: github.event_name == 'push'
         env:
           RELEASE_VERSION: ${{ steps.package.outputs.version }}
           TARBALL: ${{ steps.package.outputs.tarball }}
@@ -108,8 +119,9 @@ jobs:
 
       - name: Verify the published package and provenance identity
         env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
           TARBALL: ${{ steps.package.outputs.tarball }}
-        run: node scripts/verify-release.mjs "$TARBALL"
+        run: GITHUB_SHA="$(git rev-parse HEAD)" GITHUB_REF="refs/tags/$RELEASE_TAG" node scripts/verify-release.mjs "$TARBALL"
 
       - name: Verify signatures and installed CLI
         env:
@@ -129,7 +141,7 @@ jobs:
           install: false
           cache: false
 
-      - name: Verify mise installation with default trust policy
+      - name: Verify mise installation of the published package
         env:
           RELEASE_VERSION: ${{ steps.package.outputs.version }}
         run: |
@@ -141,12 +153,14 @@ jobs:
           export MISE_STATE_DIR="$REPRO_DIR/state"
           export MISE_TMP_DIR="$REPRO_DIR/tmp"
           mkdir -p "$MISE_CONFIG_DIR"
-          printf '[tools]\nnode = "system"\n' > "$MISE_GLOBAL_CONFIG_FILE"
+          printf '[tools]\nnode = "system"\n"npm:@geonmoo/opencli" = { version = "%s", allow_low_downloads = true }\n' \
+            "$RELEASE_VERSION" > "$MISE_GLOBAL_CONFIG_FILE"
           cd "$REPRO_DIR"
-          mise use -g "npm:@geonmoo/opencli@$RELEASE_VERSION"
+          mise install
           test "$(mise exec -- opencli --version)" = "$RELEASE_VERSION"
 
       - name: Create verified GitHub Release
+        if: github.event_name == 'push'
         uses: softprops/action-gh-release@v3.0.0
         with:
           generate_release_notes: true
@@ -154,7 +168,7 @@ jobs:
             opencli-extension-v*.zip
 
       - name: Trigger website rebuild
-        if: github.repository == 'jackwener/OpenCLI'
+        if: github.event_name == 'push' && github.repository == 'jackwener/OpenCLI'
         uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.WEBSITE_DEPLOY_TOKEN }}

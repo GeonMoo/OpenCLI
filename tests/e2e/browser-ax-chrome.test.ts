@@ -182,7 +182,7 @@ async function startTestSite(): Promise<TestSite> {
       return;
     }
     if (url.pathname === '/capture-held') {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.writeHead(200, { 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff' });
       res.write('{"done":');
       pending.add(res);
       res.on('close', () => pending.delete(res));

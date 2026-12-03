@@ -109,10 +109,18 @@ describe('production node network routing', () => {
   });
 
   it('prefers lowercase variables and refreshes dispatchers when the environment changes', async () => {
-    await probe('https://api.opencli.test', { https_proxy: second, HTTPS_PROXY: first }, 'second');
-    await probe('https://api.opencli.test', { https_proxy: first, HTTPS_PROXY: second }, 'first');
-    await probe('https://api.opencli.test', { HTTPS_PROXY: first, no_proxy: 'api.opencli.test', NO_PROXY: 'other.opencli.test' }, 'direct');
-    await probe('http://api.opencli.test', {}, 'direct');
+    const originalEnv = process.env;
+    // Windows folds environment key casing. Use a case-sensitive fixture for precedence.
+    process.env = { ...originalEnv };
+    try {
+      await probe('https://api.opencli.test', { https_proxy: second, HTTPS_PROXY: first }, 'second');
+      await probe('https://api.opencli.test', { https_proxy: first, HTTPS_PROXY: second }, 'first');
+      await probe('https://api.opencli.test', { HTTPS_PROXY: first, no_proxy: 'api.opencli.test', NO_PROXY: 'other.opencli.test' }, 'direct');
+      await probe('http://api.opencli.test', {}, 'direct');
+    } finally {
+      vi.unstubAllEnvs();
+      process.env = originalEnv;
+    }
   });
 
   it('routes ALL_PROXY through an actual SOCKS5 handshake', async () => {

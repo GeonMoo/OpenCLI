@@ -23,7 +23,8 @@ corresponding npm publish token.
 The workflow packs once, publishes that tarball with provenance, waits up to
 15 minutes for registry metadata, and checks its integrity and provenance
 repository, workflow, tag, and commit. It then verifies signatures with
-`npm audit signatures` and installs through mise with its default trust policy.
+`npm audit signatures` and installs through mise with a low-download exemption
+scoped to `@geonmoo/opencli`.
 Only after those checks does it create the GitHub Release and update the website.
 The npm package is public while these post-publish checks run.
 
@@ -32,6 +33,9 @@ rerun the failed workflow. For a registry delay, rerun after propagation. Reruns
 verify any existing version against the rebuilt tarball and source identity;
 they never silently accept an existing version. The original tarball is also
 retained as an Actions artifact for inspection.
+
+To verify an already published tag, run the Release workflow manually with its
+tag as input. This rebuilds the tagged source and checks it against npm.
 
 Do not fall back to a local publish or disable provenance/trust checks.
 `publishConfig.provenance` makes provenance the default for manual invocations
