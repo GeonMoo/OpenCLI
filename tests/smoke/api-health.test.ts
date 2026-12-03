@@ -11,7 +11,7 @@ describe('public API health', () => {
     { args: ['dictionary', 'search', 'serendipity'], fields: ['word', 'definition'] },
   ])('$args returns structured rows', async ({ args, fields }) => {
     const result = await runCli([...args, '-f', 'json']);
-    expect(result.code, result.stderr).toBe(0);
+    expect(result.code, result.stderr || result.stdout).toBe(0);
     const rows = parseJsonOutput(result.stdout);
     expect(Array.isArray(rows)).toBe(true);
     expect(rows.length).toBeGreaterThan(0);
