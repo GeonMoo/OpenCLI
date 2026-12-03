@@ -41,8 +41,8 @@ jobs:
         #   session; headless does not connect the extension SW there);
         # - the daemon transport contracts need no browser and run blocking on
         #   every OS, so macOS/Windows get a real gate, not a skipped one.
-        # macOS pinned to 15 while the macOS 26 image stabilizes.
-        os: [ubuntu-latest, macos-15, windows-latest]
+        # ARM64 hosted macOS jobs can be cancelled before a runner comes online.
+        os: [ubuntu-latest, macos-15-intel, windows-latest]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
