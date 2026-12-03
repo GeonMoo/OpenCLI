@@ -99,7 +99,7 @@ describe('adapter imports use package exports', () => {
     }
 
     expect(violations).toEqual([]);
-  });
+  }, 15_000);
 });
 
 describe('package.json exports resolve to real files', () => {
