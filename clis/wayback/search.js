@@ -44,7 +44,8 @@ cli({
     const to = cutoff === undefined ? undefined : dateBefore(cutoff);
     const cutoffYear = cutoff === undefined ? Infinity : Number(cutoff.slice(0, 4));
     const apiUrl = new URL(SITE_SEARCH);
-    const size = to || order ? MAX_SITE_HITS : Math.min(limit, MAX_SITE_HITS);
+    const neededHits = to || order ? MAX_SITE_HITS : limit;
+    const size = Math.min(neededHits, MAX_SITE_HITS);
     apiUrl.search = new URLSearchParams({ q: query, size: String(size) });
     const data = await fetchJson(apiUrl, 'Wayback Site Search');
     if (!Array.isArray(data)) throw new CommandExecutionError('Wayback Site Search returned an invalid result');

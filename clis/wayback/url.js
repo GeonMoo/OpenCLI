@@ -47,7 +47,9 @@ cli({
     const rows = [];
     const seenKeys = new Set();
     while (rows.length < limit) {
-      apiUrl.searchParams.set('limit', String(Math.min(PAGE_SIZE, limit - rows.length)));
+      const remaining = limit - rows.length;
+      const pageSize = Math.min(PAGE_SIZE, remaining);
+      apiUrl.searchParams.set('limit', String(pageSize));
       const page = await fetchJson(apiUrl, 'Wayback CDX');
       if (!Array.isArray(page)) throw new CommandExecutionError('Wayback CDX returned an invalid result');
 
